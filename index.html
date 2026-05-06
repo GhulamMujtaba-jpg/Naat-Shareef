@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Noori Naat Kunwar | Islamic Naat Editor</title>
+    <!-- Google Fonts & Urdu Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- html2canvas + jspdf for exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a2f1f 0%, #0a2418 100%);
+            font-family: 'Inter', sans-serif;
+            direction: ltr;
+            color: #f9e7c2;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Islamic pattern overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" opacity="0.08"><path fill="none" stroke="%23d4af37" stroke-width="1.2" d="M400 80 L480 120 L480 200 L400 240 L320 200 L320 120 L400 80Z M200 280 L280 320 L280 400 L200 440 L120 400 L120 320 L200 280Z M600 280 L680 320 L680 400 L600 440 L520 400 L520 320 L600 280Z M300 560 L380 600 L380 680 L300 720 L220 680 L220 600 L300 560Z M500 560 L580 600 L580 680 L500 720 L420 680 L420 600 L500 560Z M400 380 L460 410 L460 470 L400 500 L340 470 L340 410 L400 380Z"/><circle cx="400" cy="160" r="8" fill="%23d4af37" opacity="0.4"/><circle cx="160" cy="400" r="8" fill="%23d4af37"/><circle cx="640" cy="400" r="8" fill="%23d4af37"/><path d="M400 640 L420 660 L400 680 L380 660 L400 640Z" fill="%23d4af37" opacity="0.5"/></svg>');
+            background-repeat: repeat;
+            background-size: 90px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* crescent & mosque silhouette decorative */
+        .decor-left {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 140px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .decor-right {
+            position: fixed;
+            top: 30px;
+            right: 20px;
+            width: 110px;
+            opacity: 0.2;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .header h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #f3e5ab, #d4af37);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        .header p {
+            color: #c9b27c;
+            font-size: 0.9rem;
+        }
+
+        /* Main Grid Layout */
+        .editor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+        }
+
+        /* Card Style */
+        .card {
+            background: rgba(12, 28, 22, 0.75);
+            backdrop-filter: blur(3px);
+            border-radius: 32px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.4);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .card-header {
+            background: #0e2a1f;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+            font-weight: 600;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #f7e5b5;
+        }
+        .card-header i {
+            font-size: 1.3rem;
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Inputs */
+        input, textarea, select {
+            width: 100%;
+            background: #1e2f28;
+            border: 1px solid #5f7c63;
+            border-radius: 20px;
+            padding: 12px 18px;
+            font-family: 'Inter', sans-serif;
+            color: #f9efcf;
+            font-size: 1rem;
+            transition: 0.2s;
+            outline: none;
+        }
+        input:focus, textarea:focus {
+            border-color: #d4af37;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.3);
+        }
+        .title-field {
+            margin-bottom: 1rem;
+        }
+        .naat-textarea {
+            min-height: 220px;
+            resize: vertical;
+            font-family: 'Noto Nastaliq Urdu', 'Amiri', 'Segoe UI', serif;
+            direction: rtl;
+            font-size: 1.2rem;
+            line-height: 2rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #e9d6a7;
+        }
+
+        .options-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 15px 0 10px;
+            align-items: center;
+        }
+        .toggle-switch {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #17261e;
+            padding: 5px 12px;
+            border-radius: 40px;
+        }
+        select {
+            width: auto;
+            background: #17261e;
+        }
+        button {
+            background: linear-gradient(95deg, #b88b2c, #d4af37);
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #0e2a1a;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover {
+            transform: scale(0.97);
+            background: #e5bf4a;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        /* Preview Area (Urdu Styling) */
+        .preview-area {
+            background: #fef9ef;
+            border-radius: 28px;
+            padding: 1.8rem;
+            min-height: 480px;
+            box-shadow: inset 0 0 0 2px #f5e5c8, 0 10px 20px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+        .naat-preview {
+            font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Alvi Nastaleeq', 'Urdu Typesetting', serif;
+            direction: rtl;
+            text-align: right;
+            font-size: 1.5rem;
+            line-height: 2.2rem;
+            color: #2c221b;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+        .naat-title-preview {
+            font-family: 'Noto Nastaliq Urdu', 'Times New Roman', serif;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #b8860b;
+            border-right: 4px solid #d4af37;
+            padding-right: 15px;
+            margin-bottom: 20px;
+            text-align: right;
+            letter-spacing: 1px;
+        }
+        .bismillah {
+            font-size: 2rem;
+            font-weight: 500;
+            color: #4e7b3f;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+        .decor-border {
+            border: 2px solid #e4c580;
+            border-radius: 40px;
+            padding: 20px;
+            background: #fffdf6;
+            transition: all 0.3s;
+        }
+        /* Modern, classic, gold, minimal themes */
+        .theme-classic .preview-area {
+            background: #fef2df;
+            border-radius: 20px;
+        }
+        .theme-modern .preview-area {
+            background: #ffffff;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        .theme-gold .preview-area {
+            background: linear-gradient(145deg, #fae6bf, #fff1d6);
+            border: 2px solid #e6bc6c;
+        }
+        .theme-minimal .preview-area {
+            background: #fcf9f2;
+            border: none;
+            box-shadow: none;
+        }
+
+        /* saved naats grid */
+        .saved-section {
+            margin-top: 2rem;
+        }
+        .saved-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .saved-card {
+            background: rgba(30, 40, 30, 0.8);
+            backdrop-filter: blur(4px);
+            border-radius: 24px;
+            padding: 0.9rem;
+            width: 260px;
+            border: 1px solid #c6a54b;
+            transition: 0.1s;
+        }
+        .saved-card h4 {
+            font-family: 'Noto Nastaliq Urdu', serif;
+            font-size: 1.2rem;
+            color: #ffdf8c;
+            margin-bottom: 6px;
+        }
+        .saved-card p {
+            font-size: 0.75rem;
+            color: #cfc294;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .saved-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .small-btn {
+            background: #4f6b47;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+        }
+        hr {
+            border-color: #4f6942;
+            margin: 12px 0;
+        }
+
+        @media (max-width: 800px) {
+            .editor-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            .container {
+                padding: 1rem;
+            }
+        }
+        .watermark {
+            font-size: 10px;
+            text-align: center;
+            color: #b49247;
+            margin-top: 20px;
+            border-top: 0.5px solid #7a5e2e;
+            padding-top: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="decor-left">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M50 10 L65 30 L50 50 L35 30 L50 10Z" fill="#d4af37" opacity="0.6"/><path d="M20 70 L40 80 L30 95 L10 85 L20 70Z" fill="#e9bc5f"/><circle cx="80" cy="80" r="5" fill="#cd9f3c"/></svg>
+</div>
+<div class="decor-right">
+    <svg viewBox="0 0 120 120" fill="none"><path d="M70 14 L88 28 L70 42 L52 28 L70 14Z" fill="#d6b042" opacity="0.6"/><path d="M100 85 L118 99 L100 113 L82 99 L100 85Z" fill="#d4af37"/></svg>
+</div>
+
+<div class="container">
+    <div class="header">
+        <h1>🕌 نوری نعت گو 💚 NOORI NAAT KUNWAR</h1>
+        <p>Write & Beautify Urdu Naat | Noori Nastaleeq | Islamic styling</p>
+    </div>
+
+    <div class="editor-grid">
+        <!-- Left Panel: Input -->
+        <div class="card">
+            <div class="card-header">
+                ✍️ تحریر & عنوان | Title & Verses
+            </div>
+            <div class="card-body">
+                <div class="title-field">
+                    <label>📜 نعت کا عنوان / Naat Title:</label>
+                    <input type="text" id="naatTitle" placeholder="مثال: شانِ مصطفٰیﷺ" value="نورِ مجسم ﷺ">
+                </div>
+                <label>📝 نعت / Naat (Urdu):</label>
+                <textarea id="naatInput" class="naat-textarea" rows="6" placeholder="یہاں نعت لکھیں یا پیسٹ کریں... 
+
+مثال:
+ مدینے کا سفیر آیا،
+ جو آئے تو بہار آئی"></textarea>
+                <div class="options-bar">
+                    <div class="toggle-switch">
+                        <span>🕋 Bismillah خودکار</span>
+                        <input type="checkbox" id="bismillahToggle" checked>
+                    </div>
+                    <select id="themeSelect">
+                        <option value="classic">✨ کلاسک Classic</option>
+                        <option value="modern">🌟 جدید Modern</option>
+                        <option value="gold">🏆 گولڈ Gold</option>
+                        <option value="minimal">🍃 Minimal</option>
+                    </select>
+                    <div class="toggle-switch">
+                        <span>🌟 مزین فریم Decorative Border</span>
+                        <input type="checkbox" id="borderToggle" checked>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button id="copyStyledBtn">📋 کاپی کریں Copy Text</button>
+                    <button id="saveNaatBtn">💾 محفوظ کریں Save Naat</button>
+                    <button id="downloadImageBtn">🖼️ تصویر PNG</button>
+                    <button id="downloadPdfBtn">📄 PDF ڈاؤن لوڈ</button>
+                </div>
+                <div class="watermark" style="margin-top: 15px;">⚡ GM Official | اسلامی تحریری مرکز</div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Live Preview -->
+        <div class="card" id="previewCard">
+            <div class="card-header">
+                🌙 Live Styled Preview | نوری خطاطی
+            </div>
+            <div class="card-body theme-classic" id="themeWrapper">
+                <div class="preview-area" id="previewContainer">
+                    <div id="styledPreview" class="naat-preview">
+                        <!-- dynamic urdu content -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Naats Section -->
+    <div class="saved-section card" style="margin-top: 2rem;">
+        <div class="card-header">📚 محفوظ شدہ نعتیں | Saved Naats Collection</div>
+        <div class="card-body">
+            <div id="savedList" class="saved-grid">
+                <!-- dynamic saved naats appear here -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- DOM elements ----------
+    const titleInput = document.getElementById('naatTitle');
+    const naatInput = document.getElementById('naatInput');
+    const bismillahToggle = document.getElementById('bismillahToggle');
+    const themeSelect = document.getElementById('themeSelect');
+    const borderToggle = document.getElementById('borderToggle');
+    const previewContainer = document.getElementById('previewContainer');
+    const styledPreviewDiv = document.getElementById('styledPreview');
+    const themeWrapper = document.getElementById('themeWrapper');
+
+    // Data storage
+    let savedNaats = [];
+
+    // Load from localStorage
+    function loadFromStorage() {
+        const stored = localStorage.getItem('islamic_naat_collection');
+        if(stored) {
+            savedNaats = JSON.parse(stored);
+        } else {
+            // sample default
+            savedNaats = [];
+        }
+        renderSavedNaats();
+    }
+
+    function saveToStorage() {
+        localStorage.setItem('islamic_naat_collection', JSON.stringify(savedNaats));
+    }
+
+    // Function to build styled HTML for preview with optional bismillah, border, theme
+    function getStyledNaatHTML(title, bodyText, includeBismillah, borderOn, themeMode) {
+        let finalText = bodyText.trim();
+        if(!finalText) finalText = "آپ کی نعت یہاں ظاہر ہوگی...";
+        let lines = finalText.split('\n').map(line => line.trim() ? `<div style="margin-bottom: 12px;">${line}</div>` : '<div style="height: 8px;"></div>').join('');
+        
+        let bismillahHtml = '';
+        if(includeBismillah) {
+            bismillahHtml = `<div class="bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>`;
+        }
+        let titleHtml = `<div class="naat-title-preview">${escapeHtml(title) || "📜 بے عنوان"}</div>`;
+        
+        let mainContent = `
+            ${bismillahHtml}
+            ${titleHtml}
+            <div class="naat-verses">${lines}</div>
+        `;
+        
+        if(borderOn) {
+            mainContent = `<div class="decor-border">${mainContent}</div>`;
+        }
+        return mainContent;
+    }
+
+    // simple escape to avoid XSS
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    function updateLivePreview() {
+        const title = titleInput.value.trim() || "نعت شریف";
+        const content = naatInput.value;
+        const includeBismillah = bismillahToggle.checked;
+        const borderOn = borderToggle.checked;
+        const theme = themeSelect.value;
+        
+        // change theme class on wrapper
+        themeWrapper.className = `card-body theme-${theme}`;
+        
+        const styledHtml = getStyledNaatHTML(title, content, includeBismillah, borderOn, theme);
+        styledPreviewDiv.innerHTML = styledHtml;
+        
+        // additional styling inside naat-verses
+        const styleTag = document.createElement('style');
+        if(!document.getElementById('preview-font-fix')) {
+            const s = document.createElement('style');
+            s.id = 'preview-font-fix';
+            s.textContent = `.naat-preview { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Alvi Nastaleeq', 'Urdu Typesetting', serif; direction: rtl; text-align: right; } .naat-verses div { font-size: 1.45rem; line-height: 2rem; } @media (max-width:600px){ .naat-verses div { font-size: 1.2rem; } .naat-title-preview { font-size: 1.4rem; } }`;
+            document.head.appendChild(s);
+        }
+    }
+    
+    // realtime event listeners
+    titleInput.addEventListener('input', updateLivePreview);
+    naatInput.addEventListener('input', updateLivePreview);
+    bismillahToggle.addEventListener('change', updateLivePreview);
+    borderToggle.addEventListener('change', updateLivePreview);
+    themeSelect.addEventListener('change', updateLivePreview);
+    
+    // Save Naat
+    function saveCurrentNaat() {
+        let title = titleInput.value.trim();
+        if(!title) title = "نعت بدون عنوان";
+        let content = naatInput.value.trim();
+        if(!content) {
+            alert("براہ کرم نعت لکھیں یا پیسٹ کریں!");
+            return;
+        }
+        const id = Date.now();
+        const newNaat = {
+            id: id,
+            title: title,
+            text: content,
+            timestamp: new Date().toLocaleString()
+        };
+        savedNaats.unshift(newNaat);
+        saveToStorage();
+        renderSavedNaats();
+        alert("✅ نعت محفوظ ہوگئی! | Naat saved successfully!");
+    }
+    
+    function renderSavedNaats() {
+        const savedContainer = document.getElementById('savedList');
+        if(savedNaats.length === 0) {
+            savedContainer.innerHTML = `<div style="color:#c1a15b; padding:20px;">✨ کوئی محفوظ نعت نہیں۔ پہلے لکھ کر محفوظ کریں ✨</div>`;
+            return;
+        }
+        let html = '';
+        savedNaats.forEach(naat => {
+            const shortText = naat.text.length > 45 ? naat.text.slice(0,45)+"…" : naat.text;
+            html += `
+                <div class="saved-card">
+                    <h4>${escapeHtml(naat.title)}</h4>
+                    <p>${escapeHtml(shortText)}</p>
+                    <div class="saved-actions">
+                        <button class="small-btn load-nata" data-id="${naat.id}">📖 لوڈ کریں</button>
+                        <button class="small-btn delete-naat" data-id="${naat.id}">🗑️ حذف</button>
+                    </div>
+                    <small style="color:#aa9f6e;">${naat.timestamp}</small>
+                </div>
+            `;
+        });
+        savedContainer.innerHTML = html;
+        
+        document.querySelectorAll('.load-nata').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.getAttribute('data-id'));
+                const found = savedNaats.find(n => n.id === id);
+                if(found) {
+                    titleInput.value = found.title;
+                    naatInput.value = found.text;
+                    updateLivePreview();
+                }
+            });
+        });
+        document.querySelectorAll('.delete-naat').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.getAttribute('data-id'));
+                savedNaats = savedNaats.filter(n => n.id !== id);
+                saveToStorage();
+                renderSavedNaats();
+            });
+        });
+    }
+    
+    // copy styled text as plain but with Urdu Text (preserve lines)
+    async function copyStyledText() {
+        const previewDiv = styledPreviewDiv;
+        let textToCopy = "";
+        // extract raw text of naat
+        let titleRaw = titleInput.value;
+        let contentRaw = naatInput.value;
+        let bismillahText = bismillahToggle.checked ? "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ\n\n" : "";
+        textToCopy = bismillahText + titleRaw + "\n\n" + contentRaw;
+        try {
+            await navigator.clipboard.writeText(textToCopy);
+            alert("📋 نعت کاپی ہوگئی! (Copy successful)");
+        } catch(err) { alert("کاپی نہ ہوسکی"); }
+    }
+    
+    // download as PNG using html2canvas from preview area
+    async function downloadAsImage() {
+        const element = document.getElementById('previewContainer');
+        if(!element) return;
+        try {
+            const originalOverflow = element.style.overflow;
+            element.style.overflow = 'visible';
+            const canvas = await html2canvas(element, {
+                scale: 2,
+                backgroundColor: null,
+                logging: false,
+                useCORS: false
+            });
+            element.style.overflow = originalOverflow;
+            const link = document.createElement('a');
+            let titleSlug = titleInput.value.trim().replace(/\s+/g, '_') || "naat_image";
+            link.download = `${titleSlug}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } catch(e) {
+            alert("تصویر بنانے میں خرابی");
+        }
+    }
+    
+    // PDF export using jspdf & html2canvas
+    async function downloadAsPDF() {
+        const element = document.getElementById('previewContainer');
+        if(!element) return;
+        try {
+            const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#FAF3E0' });
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+            const imgWidth = 190;
+            const pageHeight = 277;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            let position = 10;
+            pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+            if(imgHeight > pageHeight - 20) {
+                // if content bigger, just add as is but typically fine
+            }
+            pdf.save(`${titleInput.value.trim() || "naat"}.pdf`);
+        } catch(e) {
+            alert("PDF خرابی");
+        }
+    }
+    
+    // Watermark addition handled in UI, plus GM official already displayed
+    
+    function init() {
+        loadFromStorage();
+        // set default example naat text beautiful
+        naatInput.value = `ﷺ
+
+وہ نبیوں کا امام ہے ، وہ معظم ہے رسول
+وہ خدا کا ہے صفدر، ہے شہنشاہ رسول
+
+جلوہ گر ہو تو مدینے کا سفیر آیا ہے
+میرے دل میں مدینے کی بہار آیا ہے`;
+        titleInput.value = "شہنشاہِ مدینہ ﷺ";
+        bismillahToggle.checked = true;
+        borderToggle.checked = true;
+        themeSelect.value = "gold";
+        updateLivePreview();
+        
+        // attach button events
+        document.getElementById('copyStyledBtn').addEventListener('click', copyStyledText);
+        document.getElementById('saveNaatBtn').addEventListener('click', saveCurrentNaat);
+        document.getElementById('downloadImageBtn').addEventListener('click', downloadAsImage);
+        document.getElementById('downloadPdfBtn').addEventListener('click', downloadAsPDF);
+    }
+    
+    init();
+</script>
+</body>
+</html>
